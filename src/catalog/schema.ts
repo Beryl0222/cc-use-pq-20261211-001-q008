@@ -88,6 +88,47 @@ export function byTime(a: Interval, b: Interval): number {
   return a.from - b.from || a.to - b.to;
 }
 
+/** Merge overlapping or touching ranges into sorted, disjoint ranges. */
+export function mergeIntervals(ranges: readonly Interval[]): Interval[] {
+  const sorted = [...ranges].sort(byTime);
+  const merged: Interval[] = [];
+  for (const range of sorted) {
+    const last = merged[merged.length - 1];
+    if (last && range.from <= last.to) {
+      last.to = Math.max(last.to, range.to);
+    } else {
+      merged.push({ from: range.from, to: range.to });
+    }
+  }
+  return merged;
+}
+
+/** Left-closed right-open difference of one range against a list of blocker ranges. */
+export function subtractIntervals(base: Interval, blockers: readonly Interval[]): Interval[] {
+  const pieces: Interval[] = [];
+  let cursor = base.from;
+  for (const range of mergeIntervals(blockers.filter(item => intersects(item, base)))) {
+    const from = Math.max(range.from, cursor);
+    if (from > cursor) {
+      pieces.push({ from: cursor, to: from });
+    }
+    cursor = Math.max(cursor, Math.min(range.to, base.to));
+    if (cursor >= base.to) {
+      break;
+    }
+  }
+  if (cursor < base.to) {
+    pieces.push({ from: cursor, to: base.to });
+  }
+  return pieces;
+}
+
+/** Clip a range to a window starting at the given minute. */
+export function clipInterval(base: Interval, start: number): Interval | undefined {
+  const from = Math.max(base.from, start);
+  return from < base.to ? { from, to: base.to } : undefined;
+}
+
 export function canonical(value: unknown): string {
   if (value === null || typeof value !== "object") {
     const json = JSON.stringify(value);

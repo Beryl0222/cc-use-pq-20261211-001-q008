@@ -2,7 +2,7 @@ import type { Catalog, Facility } from "../catalog/loans.js";
 import { byTime, contains, fields, id, intersects, interval, list, order, unique, type Interval } from "../catalog/schema.js";
 import type { Handoff } from "../custody/inspection.js";
 
-interface Placement extends Interval {
+export interface Placement extends Interval {
   bay: string;
 }
 export interface Request {
@@ -42,7 +42,7 @@ function request(raw: unknown): Request {
   return { id: id(row.id, "request"), book: id(row.book, "book"), options, handling: row.handling };
 }
 
-function requests(raw: unknown): Request[] {
+export function parsePlan(raw: unknown): Request[] {
   const input = fields(raw, ["requests", "unavailable"], "receiving plan");
   const parsed = list(input.requests, 1500, request);
   unique(parsed, item => item.id, "receiving request");
@@ -50,7 +50,7 @@ function requests(raw: unknown): Request[] {
   return parsed.sort((a, b) => Number(b.handling === "reserved") - Number(a.handling === "reserved") || order(a.id, b.id));
 }
 
-function blockedRanges(raw: unknown, catalog: Catalog) {
+export function parseBlockedRanges(raw: unknown, catalog: Catalog): Map<string, Interval[]> {
   const data = fields(raw, ["requests", "unavailable"], "receiving plan");
   const calendar = new Map<string, Interval[]>();
   for (const item of list(data.unavailable, 2500, option)) {
@@ -64,7 +64,7 @@ function blockedRanges(raw: unknown, catalog: Catalog) {
   return calendar;
 }
 
-function disposition(
+export function disposition(
   placement: Placement, bay: Facility | undefined, mass: number,
   after: number, duration: number, receiver: string, blocked: Interval[],
 ): Attempt["status"] {
@@ -93,8 +93,8 @@ function disposition(
 }
 
 export function receivingPlan(raw: unknown, catalog: Catalog, findings: Handoff[], cutoff: number) {
-  const pending = requests(raw);
-  const calendar = blockedRanges(raw, catalog);
+  const pending = parsePlan(raw);
+  const calendar = parseBlockedRanges(raw, catalog);
   const ready = new Map(findings.map(item => [item.book, item]));
   const decisions: Decision[] = [];
   for (const item of pending) {

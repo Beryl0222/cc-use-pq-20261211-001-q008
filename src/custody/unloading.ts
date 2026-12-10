@@ -34,7 +34,7 @@ function receipt(raw: unknown): UnloadingReceipt {
     minute: natural(data.minute, "unloading minute"), mass: positive(data.mass, "observed crate mass"), result: data.result };
 }
 
-function reduceReceipts(raw: unknown, asOf: number) {
+export function reduceReceipts(raw: unknown, asOf: number) {
   const data = fields(raw, ["format", "handoff", "receipts"], "unloading arrivals");
   if (data.format !== "loan-unloading/1") {
     throw new Error("unloading collection format is unknown");

@@ -19,6 +19,8 @@
 
 `unloading` 使用 `--report --receipts --at` 核对实际卸货。签出用 `issue-unloading` 加 `--out`，复核用 `verify-unloading`。 `ledger` 用 `--report --ledger` 对照签发与现场排班。 `condition` 用 `--report --diary --at` 核对装载前与入库现场的记录，两者也能用对应 `issue-*` 命令签出文件。
 
+临时关闭与改期用 `reschedule`，参数为 `--report --catalog --plan --receipts --closures --commitments --at`；签出与复核用 `issue-reschedule`、`verify-reschedule`（后者加 `--out`）。关闭通知册（`loan-closure-notices/1`）每条带 `complete` 标志：未完成通知只作提示，不改动日历；完整关闭到达后，真正与之相交且尚未卸货的预约才会改期。备用承诺册（`loan-standby-commitments/1`）区分 `active`、`revoked`、`fulfilled`，只有当前仍生效的 `active` 承诺占用容量，撤销与已履行位置不会被当成可用时段的反面。已卸货箱位保留为占用，独立库房的预约不受主库关闭影响。报告对每个库房给出实际剩余窗口及各类占用来源，并标注每个候选时段被何种关闭或承诺阻挡。
+
 ## 来件
 
 一个帧使用十进制 **UTF-8 字节数**、冒号、对应长度的 JSON 和一个换行字节。每册以 `open` 开始，按 ordinal 依次收 `piece`，在 `close` 核对条目数和内容摘要。内容摘要是各条 JSON 原始载荷的 SHA-256 小写十六进制，用换行号连接后再算 SHA-256。证据中的起止覆盖帧，含长度头和末尾换行。

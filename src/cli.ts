@@ -4,6 +4,7 @@ import { conditionLog, saveCondition } from "./custody/condition-log.js";
 import { issueUnloading, unloading, verifyUnloading } from "./custody/unloading.js";
 import { documentLedger, reconcileLedger } from "./dispatch/ledger.js";
 import { compareHandoffs } from "./dispatch/revisions.js";
+import { issueReschedule, reschedule, verifyReschedule } from "./dispatch/reschedule.js";
 import { id, natural } from "./catalog/schema.js";
 
 function options(values: string[]) {
@@ -99,6 +100,29 @@ async function main(argv: string[]) {
     }
     ensureEmpty(args);
     return reconcileLedger(report, ledger);
+  }
+  if (["reschedule", "issue-reschedule", "verify-reschedule"].includes(action)) {
+    const input = {
+      report: resolve(take(args, "--report")),
+      catalog: resolve(take(args, "--catalog")),
+      plan: resolve(take(args, "--plan")),
+      receipts: resolve(take(args, "--receipts")),
+      closures: resolve(take(args, "--closures")),
+      commitments: resolve(take(args, "--commitments")),
+      cutoff: number(take(args, "--at"), "reschedule cutoff"),
+    };
+    if (action === "verify-reschedule") {
+      const destination = resolve(take(args, "--out"));
+      ensureEmpty(args);
+      return verifyReschedule(input, destination);
+    }
+    if (action === "issue-reschedule") {
+      const destination = resolve(take(args, "--out"));
+      ensureEmpty(args);
+      return issueReschedule(input, destination);
+    }
+    ensureEmpty(args);
+    return reschedule(input);
   }
   if (action === "trace") {
     const path = resolve(take(args, "--report"));
